@@ -1,0 +1,13 @@
+{
+  "name": "shop-api-postman-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Postman collection and environment for the Registration & Cart API chain",
+  "scripts": {
+    "test": "newman run postman/E-commerce.postman_collection.json -e postman/E-commerce-Local.postman_environment.json --delay-request 1100 --color off",
+    "test:fast": "newman run postman/E-commerce.postman_collection.json -e postman/E-commerce-Local.postman_environment.json --color off"
+  },
+  "devDependencies": {
+    "newman": "^6.2.2"
+  }
+}

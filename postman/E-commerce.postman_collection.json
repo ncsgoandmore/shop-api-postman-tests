@@ -1,0 +1,135 @@
+{
+  "info": {
+    "_postman_id": "b3f42ca7-5191-4d6f-99a4-b82158c1a9f2",
+    "name": "E-commerce API — Registration & Cart",
+    "description": "Учебная цепочка запросов Registration & Cart. Автоматических утверждений pm.test нет: только сохранение переменных окружения и вывод в Console.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Registration & Cart",
+      "item": [
+        {
+          "name": "1. Register new user",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "pm.variables.set('generatedEmail', `student_${Date.now()}@test.local`);",
+              "console.log('Generated email:', pm.variables.get('generatedEmail'));"
+            ] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "pm.environment.set('newUserEmail', data.user.email);",
+              "pm.environment.set('customerToken', data.token);",
+              "console.log('Registered user:', data.user.id, data.user.email, data.user.role);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{generatedEmail}}\",\n  \"password\": \"StudyPass123!\",\n  \"full_name\": \"Postman Student\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "2. Login as new user",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "var previousToken = pm.environment.get('customerToken');",
+              "pm.environment.set('customerToken', data.token);",
+              "console.log('Logged in:', data.user.email, data.user.role);",
+              "console.log('Token refreshed:', previousToken !== data.token);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{newUserEmail}}\",\n  \"password\": \"StudyPass123!\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "3. Add to cart",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "pm.environment.set('cartItemId', data.id);",
+              "pm.environment.set('cartProductId', data.product_id);",
+              "console.log('Cart item:', data.id, 'product:', data.product_id, 'quantity:', data.quantity);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"product_id\": 1,\n  \"quantity\": 2\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "4. Get cart (check subtotal)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "var item = data.items[0];",
+              "var expected = Number(item.price) * Number(item.quantity);",
+              "pm.environment.set('expectedSubtotal', String(expected));",
+              "console.log('Cart item — price:', item.price, 'quantity:', item.quantity, 'subtotal:', item.subtotal, 'expected subtotal:', expected, 'total:', data.total);"
+            ] } }
+          ],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/cart" }
+        },
+        {
+          "name": "5. Update cart quantity",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "console.log('Updated cart item:', data.id, 'quantity:', data.quantity);"
+            ] } }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 5\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/cart/{{cartItemId}}"
+          }
+        },
+        {
+          "name": "6. Get cart (check new total)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "var item = data.items[0];",
+              "var expected = Number(item.price) * Number(item.quantity);",
+              "console.log('Updated cart — price:', item.price, 'quantity:', item.quantity, 'subtotal:', item.subtotal, 'expected subtotal:', expected, 'total:', data.total);"
+            ] } }
+          ],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/cart" }
+        },
+        {
+          "name": "7. Delete cart item",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "console.log('Delete response code:', pm.response.code, 'body:', JSON.stringify(pm.response.text()));",
+              "pm.environment.unset('cartItemId');"
+            ] } }
+          ],
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/cart/{{cartItemId}}" }
+        },
+        {
+          "name": "8. Get cart (must be empty)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "var data = pm.response.json();",
+              "console.log('Items after deletion:', data.items.length, 'total:', data.total);",
+              "pm.environment.unset('customerToken');",
+              "pm.environment.unset('newUserEmail');",
+              "pm.environment.unset('cartProductId');",
+              "pm.environment.unset('expectedSubtotal');"
+            ] } }
+          ],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/cart" }
+        }
+      ]
+    }
+  ]
+}
